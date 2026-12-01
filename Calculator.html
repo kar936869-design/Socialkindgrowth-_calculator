@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Sci Calc Pro — Professional Scientific Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bgDark: '#10131b',
+            bgSurface: '#181b24',
+            bgCard: '#1c1f28',
+            bgKeyNum: '#222938',
+            bgKeyFunc: '#283347',
+            bgKeyOp: '#315faf',
+            bgKeyAction: '#4f8cff',
+            accentCyan: '#40dfae',
+            accentOrange: '#f59e0b',
+            accentRed: '#ef4444'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { display: none; }
+    .tactile-btn {
+      touch-action: manipulation;
+      transition: all 0.08s cubic-bezier(0.4, 0, 0.2, 1);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .tactile-btn:active {
+      transform: scale(0.94);
+      filter: brightness(1.2);
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+<body class="bg-bgDark text-gray-100 font-sans min-h-screen flex items-center justify-center p-0 sm:p-4 select-none">
+
+  <!-- Mobile Calculator Frame -->
+  <div class="w-full max-w-[420px] h-screen sm:h-[860px] bg-bgDark sm:rounded-[36px] shadow-2xl border border-gray-800/80 flex flex-col justify-between overflow-hidden relative">
+
+    <!-- Top Header -->
+    <header class="px-5 pt-3 pb-2 flex flex-col gap-2 shrink-0 border-b border-gray-800/50 bg-bgDark/90 backdrop-blur z-20">
+      <div class="flex justify-between items-center text-xs text-gray-400 font-mono">
+        <span id="clock">09:41</span>
+        <div class="flex items-center gap-1.5 text-xs">
+          <span class="material-symbols-outlined text-[14px]">signal_cellular_alt</span>
+          <span class="material-symbols-outlined text-[14px]">wifi</span>
+          <span class="material-symbols-outlined text-[15px]">battery_full</span>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center pt-1">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-bgKeyFunc flex items-center justify-center text-bgKeyAction shadow-inner">
+            <span class="material-symbols-outlined text-[18px]">calculate</span>
+          </div>
+          <div>
+            <h1 class="text-sm font-bold tracking-tight text-white leading-none">SCI CALC PRO</h1>
+            <p class="text-[10px] text-gray-400 font-mono" id="sub-title">v1.0.0 • Offline AST Engine</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1">
+          <button id="lang-btn" onclick="toggleLanguage()" class="px-2 py-1 rounded-md text-[11px] font-mono glass-pill text-accentCyan hover:text-white transition-colors">
+            EN
+          </button>
+          <button onclick="toggleModal('history-modal')" class="w-8 h-8 rounded-full flex items-center justify-center text-gray-300 hover:text-white hover:bg-gray-800/60 transition-colors">
+            <span class="material-symbols-outlined text-[19px]">history</span>
+          </button>
+          <button onclick="toggleModal('settings-modal')" class="w-8 h-8 rounded-full flex items-center justify-center text-gray-300 hover:text-white hover:bg-gray-800/60 transition-colors">
+            <span class="material-symbols-outlined text-[19px]">tune</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Calculator Display -->
+    <div class="px-5 py-3 flex-1 flex flex-col justify-end bg-gradient-to-b from-transparent to-black/20 overflow-hidden">
+      <div class="flex items-center justify-between text-xs font-mono mb-2">
+        <div class="flex items-center gap-1.5">
+          <button id="angle-pill" onclick="toggleAngleMode()" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider bg-bgKeyFunc text-accentCyan border border-accentCyan/30 tactile-btn">
+            DEG
+          </button>
+          <span id="mem-pill" class="hidden px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-950/80 text-blue-400 border border-blue-500/20">
+            M: SET
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="status-pill" class="text-[10px] text-gray-400 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-accentCyan"></span>
+            <span id="status-text">SYNTAX OK</span>
+          </span>
+          <button onclick="copyCurrentResult()" class="text-gray-400 hover:text-white transition-colors text-[14px]">
+            <span class="material-symbols-outlined text-[16px]">content_copy</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="prev-expr" class="text-right text-xs font-mono text-gray-400 h-4 truncate">Ans = 0</div>
+      <div class="overflow-x-auto scrollbar-none py-1">
+        <div id="main-expr" class="text-right font-mono text-2xl sm:text-3xl text-white font-medium tracking-tight whitespace-nowrap min-h-[38px] flex items-center justify-end">0</div>
+      </div>
+      <div class="text-right font-mono text-3xl sm:text-4xl text-accentCyan font-bold tracking-tight min-h-[44px] flex items-center justify-end gap-1">
+        <span class="text-xl text-accentCyan/70 font-normal">=</span>
+        <span id="main-result">0</span>
+      </div>
+    </div>
+
+    <!-- Keypad Matrix -->
+    <div class="p-3 bg-bgSurface/95 border-t border-gray-800/80 rounded-t-[28px] shadow-2xl flex flex-col gap-1.5 shrink-0 z-10">
+      <!-- Memory Controls -->
+      <div class="grid grid-cols-5 gap-1.5 mb-1 font-mono text-xs">
+        <button onclick="memClear()" class="h-8 rounded-lg bg-bgCard hover:bg-gray-700/60 text-gray-300 tactile-btn font-medium">MC</button>
+        <button onclick="memRecall()" class="h-8 rounded-lg bg-bgCard hover:bg-gray-700/60 text-gray-300 tactile-btn font-medium">MR</button>
+        <button onclick="memAdd()" class="h-8 rounded-lg bg-bgCard hover:bg-gray-700/60 text-gray-300 tactile-btn font-medium">M+</button>
+        <button onclick="memSub()" class="h-8 rounded-lg bg-bgCard hover:bg-gray-700/60 text-gray-300 tactile-btn font-medium">M−</button>
+        <button onclick="memStore()" class="h-8 rounded-lg bg-blue-900/40 hover:bg-blue-800/60 text-blue-300 tactile-btn font-medium">MS</button>
+      </div>
+
+      <div class="flex items-center justify-between px-1 text-[11px] font-mono text-gray-400">
+        <span id="keypad-mode-label" class="tracking-wider">SCIENTIFIC PAD</span>
+        <button onclick="toggle2ndMode()" id="second-btn" class="px-2 py-0.5 rounded text-[10px] font-bold bg-bgCard text-gray-300 hover:text-white tactile-btn border border-gray-700">
+          2nd (INV)
+        </button>
+      </div>
+
+      <!-- Matrix Buttons -->
+      <div class="grid grid-cols-5 gap-1.5 font-mono">
+        <button onclick="appendToken('sin(')" class="h-10 rounded-lg bg-bgKeyFunc hover:bg-gray-700 text-gray-200 text-sm tactile-btn" id="btn-sin">sin</button>
+        <button onclick="appendToken('cos(')" class="h-10 rounded-lg bg-bgKeyFunc hover:bg-gray-700 text-gray-200 text-sm tactile-btn" id="btn-cos">cos</button>
+        <button onclick="appendToken('tan(')" class="h-10 rounded-lg bg-bgKeyFunc hover:bg-gray-700 text-gray-200 text-sm tactile-btn" id="btn-tan">tan</button>
+        <button onclick="appendToken('log10(')" class="h-10 rounded-lg bg-bgKeyFunc hover:bg-gray-700 text-gray-200 text-sm tactile-btn" id="btn-log">log</button>
+        <button onclick="appendToken('ln(')" class="h-10 rounded-lg bg-bgKeyFunc hover:bg-gray-700 text-gray-200 text-sm tactile-btn" id="btn-ln">ln</button>
+
+        <button onclick="appendToken('^2')" class="h-10 rounded-lg bg-bgKeyFunc hover:bg-gray-700 text-gray-200 text-sm tactile-btn">x²</button>
+        <button onclick="appendToken('^')" class="h-10 rounded-lg bg-bgKeyFunc hover:bg-gray-700 text-gray-200 text-sm tactile-btn">xʸ</button>
+        <button onclick="appendToken('sqrt(')" class="h-10 rounded-lg bg-bgKeyFunc hover:bg-gray-700 text-gray-200 text-sm tactile-btn">√</button>
+        <button onclick="appendToken('(')" class="h-10 rounded-lg bg-bgKeyFunc hover:bg-gray-700 text-gray-200 text-sm tactile-btn">(</button>
+        <button onclick="appendToken(')')" class="h-10 rounded-lg bg-bgKeyFunc hover:bg-gray-700 text-gray-200 text-sm tactile-btn">)</button>
+
+        <button onclick="appendToken('π')" class="h-10 rounded-lg bg-bgKeyFunc hover:bg-gray-700 text-gray-200 text-sm tactile-btn">π</button>
+        <button onclick="appendToken('e')" class="h-10 rounded-lg bg-bgKeyFunc hover:bg-gray-700 text-gray-200 text-sm tactile-btn">e</button>
+        <button onclick="appendToken('!')" class="h-10 rounded-lg bg-bgKeyFunc hover:bg-gray-700 text-gray-200 text-sm tactile-btn">n!</button>
+        <button onclick="appendToken('%')" class="h-10 rounded-lg bg-bgKeyFunc hover:bg-gray-700 text-gray-200 text-sm tactile-btn">%</button>
+        <button onclick="appendToken(' ÷ ')" class="h-10 rounded-lg bg-bgKeyOp hover:bg-blue-600 text-white font-bold text-lg tactile-btn">÷</button>
+
+        <button onclick="appendDigit('7')" class="h-11 rounded-lg bg-bgKeyNum hover:bg-gray-700 text-white font-semibold text-lg tactile-btn">7</button>
+        <button onclick="appendDigit('8')" class="h-11 rounded-lg bg-bgKeyNum hover:bg-gray-700 text-white font-semibold text-lg tactile-btn">8</button>
+        <button onclick="appendDigit('9')" class="h-11 rounded-lg bg-bgKeyNum hover:bg-gray-700 text-white font-semibold text-lg tactile-btn">9</button>
+        <button onclick="appendToken(' × ')" class="h-11 rounded-lg bg-bgKeyOp hover:bg-blue-600 text-white font-bold text-lg tactile-btn">×</button>
+        <button onclick="backspace()" class="h-11 rounded-lg bg-red-950/50 hover:bg-red-900/80 text-accentRed flex items-center justify-center tactile-btn">
+          <span class="material-symbols-outlined text-[20px]">backspace</span>
+        </button>
+
+        <button onclick="appendDigit('4')" class="h-11 rounded-lg bg-bgKeyNum hover:bg-gray-700 text-white font-semibold text-lg tactile-btn">4</button>
+        <button onclick="appendDigit('5')" class="h-11 rounded-lg bg-bgKeyNum hover:bg-gray-700 text-white font-semibold text-lg tactile-btn">5</button>
+        <button onclick="appendDigit('6')" class="h-11 rounded-lg bg-bgKeyNum hover:bg-gray-700 text-white font-semibold text-lg tactile-btn">6</button>
+        <button onclick="appendToken(' − ')" class="h-11 rounded-lg bg-bgKeyOp hover:bg-blue-600 text-white font-bold text-lg tactile-btn">−</button>
+        <button onclick="clearAll()" class="h-11 rounded-lg bg-accentRed hover:bg-red-600 text-white font-bold text-sm tracking-wider tactile-btn">AC</button>
+
+        <button onclick="appendDigit('1')" class="h-11 rounded-lg bg-bgKeyNum hover:bg-gray-700 text-white font-semibold text-lg tactile-btn">1</button>
+        <button onclick="appendDigit('2')" class="h-11 rounded-lg bg-bgKeyNum hover:bg-gray-700 text-white font-semibold text-lg tactile-btn">2</button>
+        <button onclick="appendDigit('3')" class="h-11 rounded-lg bg-bgKeyNum hover:bg-gray-700 text-white font-semibold text-lg tactile-btn">3</button>
+        <button onclick="appendToken(' + ')" class="h-11 rounded-lg bg-bgKeyOp hover:bg-blue-600 text-white font-bold text-lg tactile-btn">+</button>
+        <button onclick="appendToken('e+')" class="h-11 rounded-lg bg-bgKeyFunc hover:bg-gray-700 text-gray-200 font-semibold text-xs tactile-btn">EXP</button>
+
+        <button onclick="appendDigit('0')" class="h-12 rounded-lg bg-bgKeyNum hover:bg-gray-700 text-white font-semibold text-lg tactile-btn">0</button>
+        <button onclick="appendDigit('.')" class="h-12 rounded-lg bg-bgKeyNum hover:bg-gray-700 text-white font-bold text-lg tactile-btn">.</button>
+        <button onclick="toggleSign()" class="h-12 rounded-lg bg-bgKeyNum hover:bg-gray-700 text-gray-300 font-medium text-sm tactile-btn">±</button>
+        <button onclick="recallAns()" class="h-12 rounded-lg bg-bgKeyFunc hover:bg-gray-700 text-accentCyan font-bold text-xs tactile-btn">Ans</button>
+        <button onclick="executeEquals()" class="h-12 rounded-lg bg-bgKeyAction hover:bg-blue-500 text-white font-bold text-2xl tactile-btn shadow-lg shadow-blue-500/25 flex items-center justify-center">=</button>
+      </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="history-modal" class="hidden absolute inset-0 z-50 bg-black/85 backdrop-blur-md p-4 flex flex-col justify-between">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+        <h2 class="font-bold text-white text-base flex items-center gap-2"><span class="material-symbols-outlined text-accentCyan">history</span> Calculation History</h2>
+        <button onclick="toggleModal('history-modal')" class="w-8 h-8 rounded-full bg-gray-800 text-gray-300 hover:text-white flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">close</span></button>
+      </div>
+      <div id="history-list" class="flex-1 overflow-y-auto py-3 space-y-2 font-mono text-sm scrollbar-none"></div>
+      <div class="pt-3 border-t border-gray-800 flex gap-2">
+        <button onclick="clearHistory()" class="flex-1 py-2.5 rounded-xl bg-red-950/60 hover:bg-red-900 text-red-300 text-xs font-bold tactile-btn flex items-center justify-center gap-1"><span class="material-symbols-outlined text-[16px]">delete_sweep</span> Clear All</button>
+        <button onclick="exportHistoryCSV()" class="flex-1 py-2.5 rounded-xl bg-bgKeyFunc hover:bg-gray-700 text-accentCyan text-xs font-bold tactile-btn flex items-center justify-center gap-1"><span class="material-symbols-outlined text-[16px]">download</span> Export CSV</button>
+      </div>
+    </div>
+
+    <div id="settings-modal" class="hidden absolute inset-0 z-50 bg-black/85 backdrop-blur-md p-4 flex flex-col justify-between">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+        <h2 class="font-bold text-white text-base flex items-center gap-2"><span class="material-symbols-outlined text-accentCyan">tune</span> Settings & Precision</h2>
+        <button onclick="toggleModal('settings-modal')" class="w-8 h-8 rounded-full bg-gray-800 text-gray-300 hover:text-white flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">close</span></button>
+      </div>
+      <div class="flex-1 overflow-y-auto py-3 space-y-4 text-xs font-mono">
+        <div class="bg-bgCard p-3 rounded-xl border border-gray-800">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-white font-bold">Decimal Precision</span>
+            <span id="prec-val" class="text-accentCyan font-bold">6 Places</span>
+          </div>
+          <input type="range" id="precision-slider" min="2" max="14" value="6" oninput="updatePrecision(this.value)" class="w-full accent-accentCyan cursor-pointer">
+        </div>
+        <div class="bg-bgCard p-3 rounded-xl border border-gray-800 flex justify-between items-center">
+          <div><div class="text-white font-bold">Haptic Vibration</div><div class="text-gray-400 text-[10px]">Tactile click on mobile devices</div></div>
+          <input type="checkbox" id="haptic-toggle" checked class="w-4 h-4 accent-accentCyan">
+        </div>
+      </div>
+      <div class="pt-2 border-t border-gray-800">
+        <button onclick="toggleModal('settings-modal')" class="w-full py-2.5 rounded-xl bg-bgKeyAction text-white font-bold text-xs tactile-btn">Save & Return</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let currentExpression = "0";
+    let lastAnswer = 0;
+    let memoryValue = 0;
+    let angleMode = "DEG";
+    let isSecondMode = false;
+    let decimalPrecision = 6;
+    let calculationHistory = JSON.parse(localStorage.getItem('scicalc_history') || '[]');
+    let currentLang = 'EN';
+
+    const LANG_DATA = {
+      EN: { subTitle: "v1.0.0 • Offline AST Engine", syntaxOk: "SYNTAX OK", error: "ERROR", divZero: "DIV BY ZERO", historyEmpty: "No calculations saved." },
+      BN: { subTitle: "সংস্করণ ১.০.০ • অফলাইন ম্যাথ ইঞ্জিন", syntaxOk: "সিনট্যাক্স সঠিক", error: "গণনার ত্রুটি", divZero: "শূন্য দ্বারা ভাগ অসম্ভব", historyEmpty: "কোনো পূর্ববর্তী হিসাব সংরক্ষিত নেই।" }
+    };
+
+    setInterval(() => {
+      const now = new Date();
+      const clockEl = document.getElementById('clock');
+      if (clockEl) clockEl.innerText = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }, 1000);
+
+    function vibrate() {
+      const toggle = document.getElementById('haptic-toggle');
+      if (toggle && toggle.checked && navigator.vibrate) navigator.vibrate(10);
+    }
+
+    function updateDisplay() {
+      const exprEl = document.getElementById('main-expr');
+      const prevEl = document.getElementById('prev-expr');
+      const resultEl = document.getElementById('main-result');
+      const statusText = document.getElementById('status-text');
+
+      exprEl.innerText = currentExpression;
+      prevEl.innerText = `Ans = ${formatNumber(lastAnswer)}`;
+
+      try {
+        if (currentExpression && currentExpression !== "0") {
+          const evalRes = evaluateExpression(currentExpression);
+          if (!isNaN(evalRes) && isFinite(evalRes)) {
+            resultEl.innerText = formatNumber(evalRes);
+            statusText.innerText = LANG_DATA[currentLang].syntaxOk;
+            statusText.className = "text-accentCyan";
+          }
+        } else {
+          resultEl.innerText = "0";
+          statusText.innerText = LANG_DATA[currentLang].syntaxOk;
+          statusText.className = "text-accentCyan";
+        }
+      } catch (e) {
+        statusText.innerText = "...";
+        statusText.className = "text-gray-500";
+      }
+    }
+
+    function appendDigit(d) {
+      vibrate();
+      currentExpression = (currentExpression === "0" && d !== ".") ? d : currentExpression + d;
+      updateDisplay();
+    }
+
+    function appendToken(t) {
+      vibrate();
+      currentExpression = (currentExpression === "0" && !t.startsWith(" ") && t !== "(") ? t : currentExpression + t;
+      updateDisplay();
+    }
+
+    function backspace() {
+      vibrate();
+      if (currentExpression.length <= 1) currentExpression = "0";
+      else if (currentExpression.endsWith(" ") && currentExpression.length >= 3) currentExpression = currentExpression.slice(0, -3);
+      else currentExpression = currentExpression.slice(0, -1);
+      updateDisplay();
+    }
+
+    function clearAll() {
+      vibrate();
+      currentExpression = "0";
+      document.getElementById('main-result').innerText = "0";
+      updateDisplay();
+    }
+
+    function toggleSign() {
+      vibrate();
+      currentExpression = currentExpression.startsWith("-") ? currentExpression.substring(1) : "-" + currentExpression;
+      updateDisplay();
+    }
+
+    function recallAns() {
+      vibrate();
+      appendToken(String(lastAnswer));
+    }
+
+    function toggleAngleMode() {
+      vibrate();
+      angleMode = angleMode === "DEG" ? "RAD" : "DEG";
+      const pill = document.getElementById('angle-pill');
+      pill.innerText = angleMode;
+      pill.className = angleMode === "DEG" ?
+        "px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider bg-bgKeyFunc text-accentCyan border border-accentCyan/30 tactile-btn" :
+        "px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider bg-bgKeyFunc text-accentOrange border border-accentOrange/30 tactile-btn";
+      updateDisplay();
+    }
+
+    function toggle2ndMode() {
+      vibrate();
+      isSecondMode = !isSecondMode;
+      const btn2nd = document.getElementById('second-btn');
+      const bSin = document.getElementById('btn-sin');
+      const bCos = document.getElementById('btn-cos');
+      const bTan = document.getElementById('btn-tan');
+
+      if (isSecondMode) {
+        btn2nd.classList.add('bg-accentCyan', 'text-bgDark', 'font-black');
+        bSin.innerText = "sin⁻¹"; bSin.setAttribute('onclick', "appendToken('asin(')");
+        bCos.innerText = "cos⁻¹"; bCos.setAttribute('onclick', "appendToken('acos(')");
+        bTan.innerText = "tan⁻¹"; bTan.setAttribute('onclick', "appendToken('atan(')");
+      } else {
+        btn2nd.classList.remove('bg-accentCyan', 'text-bgDark', 'font-black');
+        bSin.innerText = "sin"; bSin.setAttribute('onclick', "appendToken('sin(')");
+        bCos.innerText = "cos"; bCos.setAttribute('onclick', "appendToken('cos(')");
+        bTan.innerText = "tan"; bTan.setAttribute('onclick', "appendToken('tan(')");
+      }
+    }
+
+    function memClear() { vibrate(); memoryValue = 0; document.getElementById('mem-pill').classList.add('hidden'); }
+    function memStore() {
+      vibrate();
+      try {
+        const val = evaluateExpression(currentExpression);
+        if (!isNaN(val) && isFinite(val)) { memoryValue = val; document.getElementById('mem-pill').classList.remove('hidden'); }
+      } catch (e) {}
+    }
+    function memRecall() { vibrate(); if (memoryValue !== 0) appendToken(String(memoryValue)); }
+    function memAdd() {
+      vibrate();
+      try {
+        const val = evaluateExpression(currentExpression);
+        if (!isNaN(val) && isFinite(val)) { memoryValue += val; document.getElementById('mem-pill').classList.remove('hidden'); }
+      } catch (e) {}
+    }
+    function memSub() {
+      vibrate();
+      try {
+        const val = evaluateExpression(currentExpression);
+        if (!isNaN(val) && isFinite(val)) { memoryValue -= val; document.getElementById('mem-pill').classList.remove('hidden'); }
+      } catch (e) {}
+    }
+
+    function factorial(n) {
+      if (n < 0) return NaN;
+      if (n === 0 || n === 1) return 1;
+      let res = 1;
+      for (let i = 2; i <= Math.min(n, 170); i++) res *= i;
+      return res;
+    }
+
+    function toRadians(val) { return angleMode === "DEG" ? (val * Math.PI) / 180 : val; }
+    function fromRadians(val) { return angleMode === "DEG" ? (val * 180) / Math.PI : val; }
+
+    function evaluateExpression(raw) {
+      if (!raw || raw === "0") return 0;
+      let expr = raw.replace(/÷/g, '/').replace(/×/g, '*').replace(/−/g, '-').replace(/π/g, `${Math.PI}`).replace(/\be\b/g, `${Math.E}`);
+      expr = expr.replace(/(\d+(\.\d+)?)!/g, 'fact($1)');
+
+      const mathScope = {
+        sin: (x) => Math.sin(toRadians(x)),
+        cos: (x) => Math.cos(toRadians(x)),
+        tan: (x) => {
+          const rad = toRadians(x);
+          if (Math.abs(Math.cos(rad)) < 1e-15) throw new Error("Undefined");
+          return Math.tan(rad);
+        },
+        asin: (x) => fromRadians(Math.asin(x)),
+        acos: (x) => fromRadians(Math.acos(x)),
+        atan: (x) => fromRadians(Math.atan(x)),
+        sinh: (x) => Math.sinh(x),
+        cosh: (x) => Math.cosh(x),
+        tanh: (x) => Math.tanh(x),
+        log10: (x) => Math.log10(x),
+        ln: (x) => Math.log(x),
+        sqrt: (x) => { if (x < 0) throw new Error("Invalid sqrt"); return Math.sqrt(x); },
+        fact: factorial
+      };
+
+      while (expr.includes('^')) expr = expr.replace(/([0-9a-zA-Z_.)]+)\^([0-9a-zA-Z_.-]+)/, 'Math.pow($1,$2)');
+      const evaluatorFn = new Function(...Object.keys(mathScope), `return (${expr});`);
+      return evaluatorFn(...Object.values(mathScope));
+    }
+
+    function formatNumber(num) {
+      if (isNaN(num)) return LANG_DATA[currentLang].error;
+      if (!isFinite(num)) return LANG_DATA[currentLang].divZero;
+      if (Math.abs(num) < 1e-12) return "0";
+      return parseFloat(Number(num).toFixed(decimalPrecision)).toString();
+    }
+
+    function executeEquals() {
+      vibrate();
+      try {
+        const result = evaluateExpression(currentExpression);
+        if (!isNaN(result) && isFinite(result)) {
+          const formatted = formatNumber(result);
+          calculationHistory.unshift({
+            expression: currentExpression,
+            result: formatted,
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            mode: angleMode
+          });
+          if (calculationHistory.length > 50) calculationHistory.pop();
+          localStorage.setItem('scicalc_history', JSON.stringify(calculationHistory));
+
+          lastAnswer = result;
+          document.getElementById('prev-expr').innerText = `${currentExpression} =`;
+          document.getElementById('main-result').innerText = formatted;
+          currentExpression = formatted;
+          document.getElementById('main-expr').innerText = formatted;
+        } else {
+          document.getElementById('main-result').innerText = LANG_DATA[currentLang].error;
+        }
+      } catch (err) {
+        document.getElementById('main-result').innerText = LANG_DATA[currentLang].error;
+      }
+    }
+
+    function toggleModal(modalId) {
+      vibrate();
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      if (modal.classList.contains('hidden')) {
+        modal.classList.remove('hidden');
+        if (modalId === 'history-modal') renderHistoryList();
+      } else modal.classList.add('hidden');
+    }
+
+    function renderHistoryList() {
+      const listEl = document.getElementById('history-list');
+      if (!listEl) return;
+      if (calculationHistory.length === 0) {
+        listEl.innerHTML = `<div class="text-center text-gray-500 py-10">${LANG_DATA[currentLang].historyEmpty}</div>`;
+        return;
+      }
+      listEl.innerHTML = calculationHistory.map((item, idx) => `
+        <div class="bg-bgCard p-2.5 rounded-xl border border-gray-800 flex justify-between items-center group">
+          <div class="flex-1 cursor-pointer" onclick="reuseHistory(${idx})">
+            <div class="text-gray-400 text-xs">${item.expression} [${item.mode}]</div>
+            <div class="text-accentCyan font-bold text-base">= ${item.result}</div>
+            <div class="text-[10px] text-gray-600">${item.time}</div>
+          </div>
+          <button onclick="reuseHistory(${idx})" class="px-2.5 py-1 rounded bg-bgKeyFunc text-gray-300 hover:text-white text-xs font-sans">Use</button>
+        </div>
+      `).join('');
+    }
+
+    function reuseHistory(idx) {
+      const item = calculationHistory[idx];
+      if (item) { currentExpression = item.expression; updateDisplay(); toggleModal('history-modal'); }
+    }
+
+    function clearHistory() {
+      calculationHistory = [];
+      localStorage.removeItem('scicalc_history');
+      renderHistoryList();
+    }
+
+    function exportHistoryCSV() {
+      if (calculationHistory.length === 0) return;
+      let csv = "Time,Mode,Expression,Result\n";
+      calculationHistory.forEach(row => csv += `"${row.time}","${row.mode}","${row.expression.replace(/"/g, '""')}","${row.result}"\n`);
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sci_calc_history_${Date.now()}.csv`;
+      a.click();
+    }
+
+    function updatePrecision(val) {
+      decimalPrecision = parseInt(val, 10);
+      document.getElementById('prec-val').innerText = `${val} Places`;
+      updateDisplay();
+    }
+
+    function copyCurrentResult() {
+      const res = document.getElementById('main-result').innerText;
+      navigator.clipboard.writeText(res).then(() => {
+        const statusText = document.getElementById('status-text');
+        statusText.innerText = "COPIED!";
+        setTimeout(() => { statusText.innerText = LANG_DATA[currentLang].syntaxOk; }, 1200);
+      });
+    }
+
+    function toggleLanguage() {
+      vibrate();
+      currentLang = currentLang === 'EN' ? 'BN' : 'EN';
+      document.getElementById('lang-btn').innerText = currentLang;
+      document.getElementById('sub-title').innerText = LANG_DATA[currentLang].subTitle;
+      document.getElementById('status-text').innerText = LANG_DATA[currentLang].syntaxOk;
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key >= '0' && e.key <= '9') appendDigit(e.key);
+      else if (e.key === '.') appendDigit('.');
+      else if (e.key === '+') appendToken(' + ');
+      else if (e.key === '-') appendToken(' − ');
+      else if (e.key === '*') appendToken(' × ');
+      else if (e.key === '/') { e.preventDefault(); appendToken(' ÷ '); }
+      else if (e.key === '(') appendToken('(');
+      else if (e.key === ')') appendToken(')');
+      else if (e.key === 'Enter' || e.key === '=') executeEquals();
+      else if (e.key === 'Backspace') backspace();
+      else if (e.key === 'Escape') clearAll();
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
